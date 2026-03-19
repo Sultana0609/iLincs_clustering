@@ -1,0 +1,69 @@
+---
+title: "Untitled"
+output: word_document
+date: "2026-03-19"
+---
+
+```{r}
+#heatmap 
+df=read.csv("C:/Users/sulta/OneDrive - University of Toledo/A_spring_2026/lab_rotation_2/oxitocin_analysis/ilinics_analysis/Combined_data.csv")
+dim(df)
+heat_mat <- as.matrix(df[, -1])
+rownames(heat_mat) <- df$Symbol
+
+heat_mat_scaled <- t(scale(t(heat_mat)))
+heat_mat_scaled[is.na(heat_mat_scaled)] <- 0
+# =========================
+#Hierarchical clustering for genes
+row_hc <- hclust(dist(heat_mat_scaled),method="complete")
+# Plot heatmap
+png("ilincs_heatmap_knockdown_hierarchical.png", width = 1200, height = 2400, res = 200)
+pheatmap(
+  heat_mat_scaled,
+  color = colorRampPalette(c("green", "black", "red"))(100),
+  cluster_rows = row_hc,
+  cluster_cols = TRUE,
+  clustering_distance_cols = "correlation",
+  clustering_method = "complete",
+  show_rownames = FALSE,
+  border_color = NA,
+  main = "Hierarchical clustering "
+)
+dev.off()
+
+#########
+
+library(dendextend)
+library(ComplexHeatmap)
+library(circlize)
+k <- 4
+cl <- cutree(row_hc, k = k)
+
+# =========================
+cluster_means <- sapply(1:k, function(i) {
+  mean(heat_mat_scaled[cl == i, , drop = FALSE], na.rm = TRUE)
+})
+
+cluster_cols <- ifelse(cluster_means < 0, "red", "black")
+#  Color dendrogram 
+# =========================
+row_dend <- as.dendrogram(row_hc)
+row_dend_colored <- color_branches(row_dend, k = k, col = cluster_cols)
+
+# =========================
+# Draw heatmap with colored dendrogram
+# =========================
+png("ilincs_heatmap_knockdown_hierarchical_dendogram_color.png", width = 1200, height = 2400, res = 200)
+Heatmap(
+  heat_mat_scaled,
+  name = "Expression",
+  col = colorRamp2(c(-2, 0, 2), c("green", "black", "red")),
+  cluster_rows = row_dend_colored,
+  cluster_columns = TRUE,
+  show_row_names = FALSE,
+  row_dend_width = unit(3, "cm"),
+  column_title = "Hierarchical clustering: downexpressed clusters in red"
+)
+dev.off()
+```
+
